@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>{% if ip.entry_type == 'separator' %}Trenn-Notiz bearbeiten{% else %}IP bearbeiten{% endif %}</span>
+                <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">← Zurück</a>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% if ip.entry_type == 'separator' %}
+                        <div class="mb-3">
+                            <label class="form-label">Notiz</label>
+                            <input type="text" name="note" class="form-control" value="{{ ip.note or '' }}" required>
+                        </div>
+                    {% else %}
+                        <div class="mb-3">
+                            <label class="form-label">IP-Adresse *</label>
+                            <input type="text" name="ip" class="form-control" value="{{ ip.ip }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Hostname</label>
+                            <input type="text" name="hostname" class="form-control" value="{{ ip.hostname or '' }}">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Port</label>
+                                <input type="number" name="port" class="form-control" value="{{ ip.port or '' }}">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Protokoll</label>
+                                <select name="protocol" class="form-select">
+                                    <option value="http" {% if ip.protocol == 'http' or not ip.protocol %}selected{% endif %}>http</option>
+                                    <option value="https" {% if ip.protocol == 'https' %}selected{% endif %}>https</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Status</label>
+                                <select name="status" class="form-select">
+                                    <option value="used" {% if ip.status == 'used' %}selected{% endif %}>used</option>
+                                    <option value="free" {% if ip.status == 'free' %}selected{% endif %}>free</option>
+                                    <option value="reserved" {% if ip.status == 'reserved' %}selected{% endif %}>reserved</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Beschreibung</label>
+                            <input type="text" name="description" class="form-control" value="{{ ip.description or '' }}">
+                        </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Speichern</button>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Abbrechen</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
