@@ -31,7 +31,8 @@ Built for homelab environments (Proxmox, Debian/Ubuntu LXC).
 
 ## Screenshots
 
-> Add screenshots here
+> <img width="2872" height="1416" alt="image" src="https://github.com/user-attachments/assets/52be296d-b1ea-48ae-af02-7bebccef53e9" />
+
 
 ---
 
