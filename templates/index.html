@@ -1,0 +1,331 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- Dashboard -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Gesamt</div>
+            <div class="fs-3 fw-bold">{{ stats.total }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Used</div>
+            <div class="fs-3 fw-bold text-success">{{ stats.used }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Free</div>
+            <div class="fs-3 fw-bold text-primary">{{ stats.free }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Reserved</div>
+            <div class="fs-3 fw-bold text-warning">{{ stats.reserved }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Mit Port</div>
+            <div class="fs-3 fw-bold">{{ stats.with_port }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card stat-card text-center p-3">
+            <div class="text-muted small">Bereiche</div>
+            <div class="fs-3 fw-bold">{{ sections|length }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Neuer Eintrag (einklappbar + Zustand merken) -->
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center" style="cursor: pointer;" onclick="toggleAddCard()">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-chevron-down" id="add-chevron"></i>
+            <span>Neuer Eintrag</span>
+        </div>
+        <div class="btn-group btn-group-sm" onclick="event.stopPropagation()">
+            <button type="button" class="btn btn-outline-success active" id="btn-ip" onclick="showForm('ip')">Neue IP</button>
+            <button type="button" class="btn btn-outline-secondary" id="btn-section" onclick="showForm('section')">Neuer Bereich</button>
+        </div>
+    </div>
+
+    <div class="card-body" id="add-card-body">
+        <!-- IP Formular -->
+        <form method="post" action="{{ url_for('add_ip') }}" id="form-ip" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small">IP *</label>
+                <input type="text" name="ip" class="form-control form-control-sm" placeholder="192.168.178.50" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Hostname</label>
+                <input type="text" name="hostname" class="form-control form-control-sm" placeholder="frigate">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Port</label>
+                <input type="number" name="port" class="form-control form-control-sm" placeholder="80">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Protokoll</label>
+                <select name="protocol" class="form-select form-select-sm">
+                    <option value="http" selected>http</option>
+                    <option value="https">https</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Beschreibung</label>
+                <input type="text" name="description" class="form-control form-control-sm" placeholder="kurz...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    <option value="used">used</option>
+                    <option value="free">free</option>
+                    <option value="reserved">reserved</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-success btn-sm w-100">+</button>
+            </div>
+        </form>
+
+        <!-- Bereich Formular -->
+        <form method="post" action="{{ url_for('add_section') }}" id="form-section" class="row g-2 align-items-end" style="display:none;">
+            <div class="col-md-3">
+                <label class="form-label small">Name *</label>
+                <input type="text" name="name" class="form-control form-control-sm" placeholder="z.B. DHCP / Smart Home" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Von IP *</label>
+                <input type="text" name="ip_from" class="form-control form-control-sm" placeholder="192.168.178.100" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Bis IP *</label>
+                <input type="text" name="ip_to" class="form-control form-control-sm" placeholder="192.168.178.150" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Farbe</label>
+                <input type="color" name="color" class="form-control form-control-sm form-control-color" value="#3a5a7a">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Bereich anlegen</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Filter + PDF -->
+<div class="row mb-3 align-items-center">
+    <div class="col-md-8">
+        <form method="get" class="row g-2">
+            <div class="col-md-5">
+                <input type="text" name="q" class="form-control form-control-sm" placeholder="Suche (IP, Hostname, Port, Beschreibung)" value="{{ q }}">
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">Alle Status</option>
+                    <option value="used" {% if status == 'used' %}selected{% endif %}>used</option>
+                    <option value="free" {% if status == 'free' %}selected{% endif %}>free</option>
+                    <option value="reserved" {% if status == 'reserved' %}selected{% endif %}>reserved</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-sm btn-primary me-1">Filtern</button>
+                <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-md-4 text-end">
+        <a href="{{ url_for('export_pdf', q=q, status=status) }}" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+        </a>
+    </div>
+</div>
+
+<!-- Tabelle mit Bereichen -->
+<div class="table-responsive">
+    <table class="table table-sm table-hover align-middle">
+        <thead>
+            <tr class="table-secondary">
+                <th style="width: 160px;">IP</th>
+                <th>Hostname</th>
+                <th style="width: 70px;">Port</th>
+                <th style="width: 80px;">Prot.</th>
+                <th>Beschreibung</th>
+                <th style="width: 90px;">Status</th>
+                <th style="width: 110px;">Aktionen</th>
+            </tr>
+        </thead>
+        <tbody>
+
+        {% if ungrouped %}
+        <tr class="section-header" style="background-color: #2a2a2a;">
+            <td colspan="7">
+                <button class="btn btn-sm btn-link text-decoration-none text-light p-0" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#sec-ungrouped">
+                    <i class="bi bi-chevron-down me-1"></i>
+                    <strong>Ohne Bereich</strong>
+                    <span class="badge bg-secondary ms-2">{{ ungrouped|length }}</span>
+                </button>
+            </td>
+        </tr>
+        <tbody class="collapse show" id="sec-ungrouped">
+            {% for row in ungrouped %}
+            <tr>
+                <td>
+                    {% set link = (row.protocol or 'http') ~ '://' ~ row.ip %}
+                    {% if row.port %}{% set link = link ~ ':' ~ row.port %}{% endif %}
+                    <a href="{{ link }}" target="_blank" class="ip-link"><code>{{ row.ip }}</code></a>
+                </td>
+                <td>{{ row.hostname or '–' }}</td>
+                <td class="text-center">{{ row.port or '–' }}</td>
+                <td class="text-center"><span class="badge bg-dark">{{ row.protocol or 'http' }}</span></td>
+                <td class="small">{{ row.description or '–' }}</td>
+                <td>
+                    {% if row.status == 'used' %}<span class="badge badge-used">used</span>
+                    {% elif row.status == 'free' %}<span class="badge badge-free">free</span>
+                    {% elif row.status == 'reserved' %}<span class="badge badge-reserved">reserved</span>
+                    {% else %}<span class="badge bg-secondary">{{ row.status }}</span>{% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('edit_ip', ip_id=row.id) }}" class="btn btn-sm btn-outline-warning py-0">✎</a>
+                    <form method="post" action="{{ url_for('delete_ip', ip_id=row.id) }}" class="d-inline" onsubmit="return confirm('IP löschen?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">×</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endif %}
+
+        {% for sec in sections %}
+        <tr class="section-header" style="background-color: {{ sec.color }}22; border-left: 4px solid {{ sec.color }};">
+            <td colspan="7">
+                <div class="d-flex justify-content-between align-items-center">
+                    <button class="btn btn-sm btn-link text-decoration-none text-light p-0" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#sec-{{ sec.id }}">
+                        <i class="bi bi-chevron-down me-1"></i>
+                        <strong>{{ sec.name }}</strong>
+                        <span class="text-muted small ms-2">{{ sec.ip_from }} – {{ sec.ip_to }}</span>
+                        <span class="badge bg-dark ms-2">{{ grouped[sec.id]|length }}</span>
+                    </button>
+                    <div>
+                        <a href="{{ url_for('edit_section', sec_id=sec.id) }}" class="btn btn-sm btn-outline-warning py-0">✎</a>
+                        <form method="post" action="{{ url_for('delete_section', sec_id=sec.id) }}" class="d-inline" onsubmit="return confirm('Bereich löschen?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger py-0">×</button>
+                        </form>
+                    </div>
+                </div>
+            </td>
+        </tr>
+        <tbody class="collapse show" id="sec-{{ sec.id }}">
+            {% for row in grouped[sec.id] %}
+            <tr style="border-left: 4px solid {{ sec.color }}44;">
+                <td>
+                    {% set link = (row.protocol or 'http') ~ '://' ~ row.ip %}
+                    {% if row.port %}{% set link = link ~ ':' ~ row.port %}{% endif %}
+                    <a href="{{ link }}" target="_blank" class="ip-link"><code>{{ row.ip }}</code></a>
+                </td>
+                <td>{{ row.hostname or '–' }}</td>
+                <td class="text-center">{{ row.port or '–' }}</td>
+                <td class="text-center"><span class="badge bg-dark">{{ row.protocol or 'http' }}</span></td>
+                <td class="small">{{ row.description or '–' }}</td>
+                <td>
+                    {% if row.status == 'used' %}<span class="badge badge-used">used</span>
+                    {% elif row.status == 'free' %}<span class="badge badge-free">free</span>
+                    {% elif row.status == 'reserved' %}<span class="badge badge-reserved">reserved</span>
+                    {% else %}<span class="badge bg-secondary">{{ row.status }}</span>{% endif %}
+                </td>
+                <td>
+                    <a href="{{ url_for('edit_ip', ip_id=row.id) }}" class="btn btn-sm btn-outline-warning py-0">✎</a>
+                    <form method="post" action="{{ url_for('delete_ip', ip_id=row.id) }}" class="d-inline" onsubmit="return confirm('IP löschen?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">×</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="7" class="text-muted small ps-4">Keine IPs in diesem Bereich</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endfor %}
+
+        </tbody>
+    </table>
+</div>
+
+{% if recent_logs %}
+<div class="mt-4">
+    <h6 class="text-muted">Letzte Änderungen</h6>
+    <div class="small text-muted">
+        {% for log in recent_logs %}
+            <div>{{ log.timestamp }} – <strong>{{ log.action }}</strong>: {{ log.details }}</div>
+        {% endfor %}
+        <a href="{{ url_for('show_log') }}">→ komplettes Log</a>
+    </div>
+</div>
+{% endif %}
+
+<script>
+function showForm(type) {
+    const formIp = document.getElementById('form-ip');
+    const formSection = document.getElementById('form-section');
+    const btnIp = document.getElementById('btn-ip');
+    const btnSection = document.getElementById('btn-section');
+
+    if (type === 'ip') {
+        formIp.style.display = 'flex';
+        formSection.style.display = 'none';
+        btnIp.classList.add('active');
+        btnSection.classList.remove('active');
+    } else {
+        formIp.style.display = 'none';
+        formSection.style.display = 'flex';
+        btnIp.classList.remove('active');
+        btnSection.classList.add('active');
+    }
+}
+
+function toggleAddCard() {
+    const body = document.getElementById('add-card-body');
+    const chevron = document.getElementById('add-chevron');
+    const isHidden = body.style.display === 'none';
+
+    if (isHidden) {
+        body.style.display = 'block';
+        chevron.classList.remove('bi-chevron-right');
+        chevron.classList.add('bi-chevron-down');
+        localStorage.setItem('ipmanager_add_open', '1');
+    } else {
+        body.style.display = 'none';
+        chevron.classList.remove('bi-chevron-down');
+        chevron.classList.add('bi-chevron-right');
+        localStorage.setItem('ipmanager_add_open', '0');
+    }
+}
+
+// Beim Laden den gespeicherten Zustand wiederherstellen
+document.addEventListener('DOMContentLoaded', function() {
+    const saved = localStorage.getItem('ipmanager_add_open');
+    const body = document.getElementById('add-card-body');
+    const chevron = document.getElementById('add-chevron');
+
+    // Standard: ausgeklappt (wenn noch nie gesetzt)
+    if (saved === '0') {
+        body.style.display = 'none';
+        chevron.classList.remove('bi-chevron-down');
+        chevron.classList.add('bi-chevron-right');
+    } else {
+        body.style.display = 'block';
+        chevron.classList.remove('bi-chevron-right');
+        chevron.classList.add('bi-chevron-down');
+    }
+});
+</script>
+
+{% endblock %}
