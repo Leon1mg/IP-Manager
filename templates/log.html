@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Änderungs-Log</h4>
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary">← Zurück</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-sm table-hover">
+        <thead>
+            <tr class="table-secondary">
+                <th style="width: 160px;">Zeitpunkt</th>
+                <th style="width: 160px;">Aktion</th>
+                <th>Details</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr>
+                <td class="text-muted">{{ log.timestamp }}</td>
+                <td><strong>{{ log.action }}</strong></td>
+                <td>{{ log.details }}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="3" class="text-center text-muted py-4">Noch keine Einträge.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
